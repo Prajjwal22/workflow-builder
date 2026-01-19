@@ -1,30 +1,30 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import AppShell from "@/components/layout/AppShell";
-import IrQuestionsPage from "./pages/IrConfig/IrQuestionsPage";
-import EventConfigPage from "./pages/EventConfig/EventConfigPage";
-import InputConfigPage from "./pages/InputConfig/InputConfigPage";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import RunnerPage from "./poc/ui/RunnerPage";
-
-function Placeholder({ title }: { title: string }) {
-  return (
-    <div className="rounded-2xl border p-6">
-      <div className="text-xl font-semibold">{title}</div>
-      <div className="text-sm text-muted-foreground mt-1">Coming soon (POC)</div>
-    </div>
-  );
-}
+import BuilderPage from "./poc/ui/BuilderPage";
 
 export default function App() {
+  const [view, setView] = useState<"runner" | "builder">("builder");
+
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route path="/" element={<RunnerPage />} />
-          <Route path="/ir-config" element={<IrQuestionsPage />} />
-          <Route path="/event-config" element={<EventConfigPage />} />
-          <Route path="/input-config" element={<InputConfigPage />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <div className="min-h-screen">
+      <div className="border-b p-4 flex items-center gap-2">
+        <Button
+          variant={view === "builder" ? "default" : "outline"}
+          onClick={() => setView("builder")}
+        >
+          Builder
+        </Button>
+
+        <Button
+          variant={view === "runner" ? "default" : "outline"}
+          onClick={() => setView("runner")}
+        >
+          Runner
+        </Button>
+      </div>
+
+      {view === "builder" ? <BuilderPage /> : <RunnerPage />}
+    </div>
   );
 }

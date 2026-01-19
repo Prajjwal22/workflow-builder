@@ -1,5 +1,5 @@
 import { evalAst } from "./ast";
-import type { ExecutionContext, TraceEvent, WorkflowDefinition, WorkflowNode } from "./types";
+import type { Edge, ExecutionContext, TraceEvent, WorkflowDefinition, WorkflowNode } from "./types";
 
 export function indexWorkflow(wf: WorkflowDefinition) {
   const nodesById = new Map<string, WorkflowNode>();
@@ -15,6 +15,31 @@ export function indexWorkflow(wf: WorkflowDefinition) {
   }
 
   return { nodesById, edgesFrom };
+}
+
+export function pickNextNodeId(
+  edges: Edge[],
+  fromNodeId: string,
+  ctx: ExecutionContext,
+): string | null {
+  const outgoing = edges
+    .filter((e) => e.from === fromNodeId)
+    .sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
+
+  // 1) try conditional edges first
+  for (const e of outgoing) {
+    if (e.conditionAst) {
+      const ok = Boolean(evalAst(e.conditionAst, ctx));
+      if (ok) return e.to;
+    }
+  }
+
+  // 2) default edge fallback
+  const def = outgoing.find((e) => e.isDefault);
+  if (def) return def.to;
+
+  // 3) if nothing matched
+  return null;
 }
 
 export function computeDerived(

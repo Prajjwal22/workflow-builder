@@ -13,6 +13,8 @@ export type ParameterDefinition = {
   label: string;
   type: ValueType;
   required?: boolean;
+  visibilityAst?: AstNode | null;
+
   placeholder?: string;
   helpText?: string;
   validations?: { min?: number; max?: number; regex?: string | null };
@@ -84,7 +86,18 @@ export type WorkflowNode =
 export type Edge = {
   from: string;
   to: string;
-  on: "always" | "pass" | "fail";
+
+  // Optional label for builder UI (e.g. "If ratio >= 1.2")
+  label?: string;
+
+  // Condition to take this edge (multi-branch)
+  conditionAst?: AstNode | null;
+
+  // If true, this edge is default fallback
+  isDefault?: boolean;
+
+  // Lower number runs first (priority)
+  priority?: number;
 };
 
 export type WorkflowDefinition = {
@@ -115,6 +128,13 @@ export type ExecutionContext = {
   inputs: Record<string, any>;
   derived: Record<string, any>;
   files: Record<string, { fileId?: string; parsed?: any; mapping?: any }>;
+};
+
+export type NodeBase = { id: string; title?: string };
+
+export type InputNode = NodeBase & {
+  type: "input";
+  parameters: ParameterDefinition[];
 };
 
 export type TraceEvent =

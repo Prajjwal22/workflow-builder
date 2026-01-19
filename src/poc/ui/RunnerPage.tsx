@@ -4,9 +4,11 @@ import type {
   WorkflowNode,
   ExecutionContext,
   TraceEvent,
+  WorkflowDefinition,
+  WorkflowRecord,
 } from "../models/types";
 import { SAMPLE_WORKFLOW, SAMPLE_WORKFLOW_NO_FILE } from "../data/sampleWorkflow";
-import { indexWorkflow, computeDerived, evalRuleNode } from "../models/engine";
+import { indexWorkflow, computeDerived, evalRuleNode, pickNextNodeId } from "../models/engine";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -20,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FileUploadAndMap } from "./FileUploadAndMap";
 import { TracePanel } from "./TracePanel";
+import { evalAst } from "../models/ast";
+import { loadJSON, STORAGE_KEY } from "../utils/storage";
 
 /* ---------------------------
    Dynamic Form Renderer
@@ -27,11 +31,15 @@ import { TracePanel } from "./TracePanel";
 export function DynamicForm({
   parameters,
   values,
+  ctx,
+
   onChange,
   onFileParsed,
 }: {
   parameters: ParameterDefinition[];
   values: Record<string, any>;
+  ctx: ExecutionContext;
+
   onChange: (key: string, value: any) => void;
   onFileParsed: (key: string, payload: { fileId: string; parsed: any; mapping: any }) => void;
 }) {
@@ -39,6 +47,8 @@ export function DynamicForm({
     <div className="space-y-4">
       {parameters.map((p) => {
         const v = values[p.key];
+        const visible = !p.visibilityAst ? true : Boolean(evalAst(p.visibilityAst, ctx));
+        if (!visible) return null;
 
         if (p.type === "select") {
           return (
@@ -106,11 +116,32 @@ export function DynamicForm({
   );
 }
 
+function loadWorkflowFromBuilder(): WorkflowDefinition | null {
+  const rec = loadJSON<WorkflowRecord>(STORAGE_KEY);
+  if (!rec || !rec.versions?.length) return null;
+
+  // Prefer latest published
+  const published = [...rec.versions]
+    .filter((v) => v.status === "published")
+    .sort((a, b) => b.version - a.version)[0];
+
+  if (published?.definition) return published.definition;
+
+  // Fallback to latest draft
+  return (
+    [...rec.versions].filter((v) => v.status === "draft").sort((a, b) => b.version - a.version)[0]
+      ?.definition ?? null
+  );
+}
+
 /* ---------------------------
    Runner Page
 ---------------------------- */
 export default function RunnerPage() {
-  const workflow = SAMPLE_WORKFLOW_NO_FILE;
+  const [workflow, setWorkflow] = useState<WorkflowDefinition>(() => {
+    return loadWorkflowFromBuilder() ?? SAMPLE_WORKFLOW_NO_FILE;
+  });
+
   const { nodesById, edgesFrom } = useMemo(() => indexWorkflow(workflow), [workflow]);
 
   const [currentNodeId, setCurrentNodeId] = useState(workflow.entryNodeId);
@@ -127,18 +158,11 @@ export default function RunnerPage() {
 
   const node = nodesById.get(currentNodeId) as WorkflowNode;
 
-  function goNext(result: "pass" | "fail" | "none") {
-    const edges = edgesFrom.get(currentNodeId) ?? {};
-    const next = result === "pass" ? edges.pass : result === "fail" ? edges.fail : edges.always;
-
+  function goNext() {
+    const next = pickNextNodeId(workflow.edges, currentNodeId, ctx);
     if (!next) return;
 
-    setTrace((t) => [
-      ...t,
-      { type: "NODE_RESULT", nodeId: currentNodeId, result },
-      { type: "NAVIGATE", from: currentNodeId, to: next },
-    ]);
-
+    setTrace((t) => [...t, { type: "NAVIGATE", from: currentNodeId, to: next }]);
     setCurrentNodeId(next);
   }
 
@@ -155,26 +179,34 @@ export default function RunnerPage() {
       }
       setCtx(nextCtx);
       setTrace((t) => [...t, ...localTrace]);
-      goNext("none");
+      goNext();
       return;
     }
     if (node.type === "compute") {
       computeDerived(nextCtx, (node as any).derived ?? [], localTrace);
       setCtx(nextCtx);
       setTrace((t) => [...t, ...localTrace]);
-      goNext("none");
+      goNext();
       return;
     }
     if (node.type === "rule") {
-      const outcome = evalRuleNode(nextCtx, node, localTrace);
+      const nextCtx: ExecutionContext = structuredClone(ctx);
+      const localTrace: TraceEvent[] = [];
+
+      // evaluate rules (you already have evalRuleNode)
+      const outcome = evalRuleNode(nextCtx, node, localTrace); // "pass" | "fail"
+
+      // store it for transitions
+      nextCtx.derived.__lastRuleOutcome = outcome; // or nextCtx.meta.lastOutcome
+
       setCtx(nextCtx);
       setTrace((t) => [...t, ...localTrace]);
-      goNext(outcome);
+      goNext();
       return;
     }
 
     if (node.type === "message") {
-      goNext("none");
+      goNext();
       return;
     }
   }
@@ -182,6 +214,20 @@ export default function RunnerPage() {
   return (
     <div className="grid grid-cols-2 gap-6 p-6">
       {/* LEFT: Runner */}
+      <Button
+        variant="outline"
+        onClick={() => {
+          const wf = loadWorkflowFromStorage();
+          if (!wf) {
+            alert("No workflow found in localStorage. Please publish from Builder.");
+            return;
+          }
+          setWorkflow(wf);
+        }}
+      >
+        Reload Workflow
+      </Button>
+
       <Card className="p-6 space-y-4">
         <h2 className="text-lg font-semibold">{workflow.name}</h2>
 
@@ -193,6 +239,7 @@ export default function RunnerPage() {
           <DynamicForm
             parameters={node.parameters}
             values={ctx.inputs}
+            ctx={ctx}
             onChange={(k, v) =>
               setCtx((c) => ({
                 ...c,
