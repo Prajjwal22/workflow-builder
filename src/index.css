@@ -1,0 +1,84 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* ✅ Tailwind v4 theme tokens (this is what makes bg-primary etc work) */
+@theme {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --radius: var(--radius);
+}
+
+@layer base {
+
+  :root  {
+    --background: 0 0% 100%;
+    --foreground: 264 5% 0%;
+    --card: 264 50% 90%;
+    --card-foreground: 264 5% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 71.4% 4.1%;
+    --primary: 264 46.8% 33.9%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 264 30% 70%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 226 30% 85%;
+    --muted-foreground: 264 5% 35%;
+    --accent: 226 30% 80%;
+    --accent-foreground: 264 5% 10%;
+    --destructive: 0 100% 30%;
+    --destructive-foreground: 264 5% 90%;
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    --ring: 264 46.8% 33.9%;
+    --radius: 0.5rem;
+  }
+  .dark  {
+    --background: 264 50% 5%;
+    --foreground: 264 5% 90%;
+    --card: 264 50% 0%;
+    --card-foreground: 264 5% 90%;
+    --popover: 264 50% 5%;
+    --popover-foreground: 264 5% 90%;
+    --primary: 264 46.8% 33.9%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 264 30% 10%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 226 30% 15%;
+    --muted-foreground: 264 5% 60%;
+    --accent: 226 30% 15%;
+    --accent-foreground: 264 5% 90%;
+    --destructive: 0 100% 30%;
+    --destructive-foreground: 264 5% 90%;
+    --border: 264 30% 18%;
+    --input: 264 30% 18%;
+    --ring: 264 46.8% 33.9%;
+    --radius: 0.5rem;
+  }
+  
+}
